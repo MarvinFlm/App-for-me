@@ -235,6 +235,232 @@ class KawaiiCouplesAPITester:
         except Exception as e:
             return self.log_test("Create Event Without Auth", False, f"- Error: {str(e)}")
 
+    # NEW BUDGET FUNCTIONALITY TESTS
+    def test_create_expense_transaction(self):
+        """Test creating an expense transaction"""
+        print(f"\n🔍 Testing Create Expense Transaction...")
+        if not self.token:
+            return self.log_test("Create Expense Transaction", False, "- No token available")
+            
+        try:
+            headers = {'Authorization': f'Bearer {self.token}'}
+            transaction_data = {
+                "title": "Test Restaurant 🍽️",
+                "amount": 45.50,
+                "category": "restaurant",
+                "type": "expense",
+                "date": datetime.now().isoformat(),
+                "description": "Dîner romantique"
+            }
+            
+            response = requests.post(f"{self.api_url}/transactions", json=transaction_data, headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if 'id' in data and data.get('title') == transaction_data['title'] and data.get('amount') == transaction_data['amount']:
+                    self.test_expense_id = data['id']
+                    return self.log_test("Create Expense Transaction", True, f"- Expense created with ID: {self.test_expense_id}")
+                else:
+                    return self.log_test("Create Expense Transaction", False, f"- Invalid response data: {data}")
+            else:
+                return self.log_test("Create Expense Transaction", False, f"- Status: {response.status_code}, Response: {response.text}")
+                
+        except Exception as e:
+            return self.log_test("Create Expense Transaction", False, f"- Error: {str(e)}")
+
+    def test_create_income_transaction(self):
+        """Test creating an income transaction"""
+        print(f"\n🔍 Testing Create Income Transaction...")
+        if not self.token:
+            return self.log_test("Create Income Transaction", False, "- No token available")
+            
+        try:
+            headers = {'Authorization': f'Bearer {self.token}'}
+            transaction_data = {
+                "title": "Salary 💰",
+                "amount": 2500.00,
+                "category": "autre",
+                "type": "income",
+                "date": datetime.now().isoformat(),
+                "description": "Monthly salary"
+            }
+            
+            response = requests.post(f"{self.api_url}/transactions", json=transaction_data, headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if 'id' in data and data.get('title') == transaction_data['title'] and data.get('type') == 'income':
+                    self.test_income_id = data['id']
+                    return self.log_test("Create Income Transaction", True, f"- Income created with ID: {self.test_income_id}")
+                else:
+                    return self.log_test("Create Income Transaction", False, f"- Invalid response data: {data}")
+            else:
+                return self.log_test("Create Income Transaction", False, f"- Status: {response.status_code}, Response: {response.text}")
+                
+        except Exception as e:
+            return self.log_test("Create Income Transaction", False, f"- Error: {str(e)}")
+
+    def test_get_transactions(self):
+        """Test retrieving transactions"""
+        print(f"\n🔍 Testing Get Transactions...")
+        if not self.token:
+            return self.log_test("Get Transactions", False, "- No token available")
+            
+        try:
+            headers = {'Authorization': f'Bearer {self.token}'}
+            response = requests.get(f"{self.api_url}/transactions", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, list) and len(data) >= 2:  # Should have at least the 2 transactions we created
+                    return self.log_test("Get Transactions", True, f"- Retrieved {len(data)} transactions")
+                else:
+                    return self.log_test("Get Transactions", False, f"- Expected at least 2 transactions, got {len(data) if isinstance(data, list) else 'invalid data'}")
+            else:
+                return self.log_test("Get Transactions", False, f"- Status: {response.status_code}")
+                
+        except Exception as e:
+            return self.log_test("Get Transactions", False, f"- Error: {str(e)}")
+
+    def test_get_budget_stats(self):
+        """Test retrieving budget statistics"""
+        print(f"\n🔍 Testing Get Budget Stats...")
+        if not self.token:
+            return self.log_test("Get Budget Stats", False, "- No token available")
+            
+        try:
+            headers = {'Authorization': f'Bearer {self.token}'}
+            response = requests.get(f"{self.api_url}/budget/stats", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = ['total_income', 'total_expenses', 'balance', 'expenses_by_category', 'recent_transactions']
+                
+                if all(field in data for field in required_fields):
+                    # Verify calculations
+                    expected_balance = data['total_income'] - data['total_expenses']
+                    if abs(data['balance'] - expected_balance) < 0.01:  # Allow for floating point precision
+                        return self.log_test("Get Budget Stats", True, f"- Stats: Income={data['total_income']}, Expenses={data['total_expenses']}, Balance={data['balance']}")
+                    else:
+                        return self.log_test("Get Budget Stats", False, f"- Balance calculation error: expected {expected_balance}, got {data['balance']}")
+                else:
+                    missing_fields = [field for field in required_fields if field not in data]
+                    return self.log_test("Get Budget Stats", False, f"- Missing fields: {missing_fields}")
+            else:
+                return self.log_test("Get Budget Stats", False, f"- Status: {response.status_code}")
+                
+        except Exception as e:
+            return self.log_test("Get Budget Stats", False, f"- Error: {str(e)}")
+
+    def test_delete_transaction(self):
+        """Test deleting a transaction"""
+        print(f"\n🔍 Testing Delete Transaction...")
+        if not self.token:
+            return self.log_test("Delete Transaction", False, "- No token available")
+        if not hasattr(self, 'test_expense_id'):
+            return self.log_test("Delete Transaction", False, "- No transaction ID available")
+            
+        try:
+            headers = {'Authorization': f'Bearer {self.token}'}
+            response = requests.delete(f"{self.api_url}/transactions/{self.test_expense_id}", headers=headers)
+            
+            if response.status_code == 200:
+                return self.log_test("Delete Transaction", True, "- Transaction deleted successfully")
+            else:
+                return self.log_test("Delete Transaction", False, f"- Status: {response.status_code}, Response: {response.text}")
+                
+        except Exception as e:
+            return self.log_test("Delete Transaction", False, f"- Error: {str(e)}")
+
+    def test_create_transaction_without_auth(self):
+        """Test creating transaction without authentication"""
+        print(f"\n🔍 Testing Create Transaction Without Auth...")
+        try:
+            transaction_data = {
+                "title": "Unauthorized Transaction",
+                "amount": 100.00,
+                "category": "autre",
+                "type": "expense",
+                "date": datetime.now().isoformat()
+            }
+            
+            response = requests.post(f"{self.api_url}/transactions", json=transaction_data)
+            
+            if response.status_code == 403:
+                return self.log_test("Create Transaction Without Auth", True, "- Correctly rejected unauthorized request")
+            else:
+                return self.log_test("Create Transaction Without Auth", False, f"- Expected 403, got {response.status_code}")
+                
+        except Exception as e:
+            return self.log_test("Create Transaction Without Auth", False, f"- Error: {str(e)}")
+
+    def test_budget_categories(self):
+        """Test different budget categories"""
+        print(f"\n🔍 Testing Budget Categories...")
+        if not self.token:
+            return self.log_test("Budget Categories", False, "- No token available")
+            
+        categories = ['restaurant', 'courses', 'transport', 'divertissement', 'sante', 'logement', 'vetements', 'cadeaux', 'autre']
+        headers = {'Authorization': f'Bearer {self.token}'}
+        
+        try:
+            for i, category in enumerate(categories[:3]):  # Test first 3 categories to avoid too many transactions
+                transaction_data = {
+                    "title": f"Test {category} 💫",
+                    "amount": 10.00 + i,
+                    "category": category,
+                    "type": "expense",
+                    "date": datetime.now().isoformat(),
+                    "description": f"Testing {category} category"
+                }
+                
+                response = requests.post(f"{self.api_url}/transactions", json=transaction_data, headers=headers)
+                
+                if response.status_code != 200:
+                    return self.log_test("Budget Categories", False, f"- Failed to create transaction for category {category}")
+            
+            return self.log_test("Budget Categories", True, f"- Successfully created transactions for multiple categories")
+                
+        except Exception as e:
+            return self.log_test("Budget Categories", False, f"- Error: {str(e)}")
+
+    def test_specific_user_registration(self):
+        """Test registration with the specific user mentioned in the request"""
+        print(f"\n🔍 Testing Specific User Registration (test@budget.fr)...")
+        try:
+            response = requests.post(f"{self.api_url}/auth/register", json={
+                "email": "test@budget.fr",
+                "name": "Budget Tester",
+                "password": "test123"
+            })
+            
+            if response.status_code == 200:
+                data = response.json()
+                if 'access_token' in data and 'user' in data:
+                    self.budget_token = data['access_token']
+                    self.budget_user_id = data['user']['id']
+                    return self.log_test("Specific User Registration", True, f"- Budget user registered successfully")
+                else:
+                    return self.log_test("Specific User Registration", False, f"- Missing token or user data: {data}")
+            elif response.status_code == 400:
+                # User might already exist, try to login
+                login_response = requests.post(f"{self.api_url}/auth/login", json={
+                    "email": "test@budget.fr",
+                    "password": "test123"
+                })
+                if login_response.status_code == 200:
+                    data = login_response.json()
+                    self.budget_token = data['access_token']
+                    self.budget_user_id = data['user']['id']
+                    return self.log_test("Specific User Registration", True, f"- Budget user already exists, logged in successfully")
+                else:
+                    return self.log_test("Specific User Registration", False, f"- User exists but login failed: {login_response.status_code}")
+            else:
+                return self.log_test("Specific User Registration", False, f"- Status: {response.status_code}, Response: {response.text}")
+                
+        except Exception as e:
+            return self.log_test("Specific User Registration", False, f"- Error: {str(e)}")
+
     def run_all_tests(self):
         """Run all backend API tests"""
         print("🚀 Starting Kawaii Couples Backend API Tests")
