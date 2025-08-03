@@ -66,6 +66,8 @@ function App() {
   useEffect(() => {
     if (user) {
       fetchEvents();
+      fetchTransactions();
+      fetchBudgetStats();
     }
   }, [user]);
 
