@@ -480,6 +480,23 @@ class KawaiiCouplesAPITester:
         self.test_delete_event()
         self.test_create_event_without_auth()
         
+        # NEW BUDGET FUNCTIONALITY TESTS
+        print("\n" + "=" * 30)
+        print("🏦 BUDGET FUNCTIONALITY TESTS")
+        print("=" * 30)
+        
+        # Test specific user from request
+        self.test_specific_user_registration()
+        
+        # Budget transaction tests
+        self.test_create_expense_transaction()
+        self.test_create_income_transaction()
+        self.test_get_transactions()
+        self.test_get_budget_stats()
+        self.test_delete_transaction()
+        self.test_create_transaction_without_auth()
+        self.test_budget_categories()
+        
         # Print summary
         print("\n" + "=" * 50)
         print(f"📊 Test Results: {self.tests_passed}/{self.tests_run} tests passed")
