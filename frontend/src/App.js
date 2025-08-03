@@ -170,6 +170,46 @@ function App() {
     }
   };
 
+  const createTransaction = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(`${API}/transactions`, {
+        ...newTransaction,
+        amount: parseFloat(newTransaction.amount)
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      setNewTransaction({
+        title: '',
+        amount: '',
+        category: '',
+        type: 'expense',
+        date: new Date().toISOString().slice(0, 16),
+        description: ''
+      });
+      setShowTransactionDialog(false);
+      fetchTransactions();
+      fetchBudgetStats();
+    } catch (error) {
+      alert('Failed to create transaction');
+    }
+  };
+
+  const deleteTransaction = async (transactionId) => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API}/transactions/${transactionId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      fetchTransactions();
+      fetchBudgetStats();
+    } catch (error) {
+      alert('Failed to delete transaction');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50 flex items-center justify-center">
