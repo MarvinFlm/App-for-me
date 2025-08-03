@@ -197,6 +197,66 @@ async def login(user_data: UserLogin):
 async def get_me(current_user: User = Depends(get_current_user)):
     return UserResponse(**current_user.dict())
 
+# Transactions routes
+@api_router.post("/transactions", response_model=TransactionResponse)
+async def create_transaction(transaction_data: TransactionCreate, current_user: User = Depends(get_current_user)):
+    transaction = Transaction(
+        title=transaction_data.title,
+        amount=transaction_data.amount,
+        category=transaction_data.category,
+        type=transaction_data.type,
+        date=transaction_data.date,
+        description=transaction_data.description,
+        paid_by=current_user.id,
+        couple_id=current_user.partner_id or current_user.id
+    )
+    
+    await db.transactions.insert_one(transaction.dict())
+    return TransactionResponse(**transaction.dict())
+
+@api_router.get("/transactions", response_model=List[TransactionResponse])
+async def get_transactions(current_user: User = Depends(get_current_user)):
+    couple_id = current_user.partner_id or current_user.id
+    transactions = await db.transactions.find({"couple_id": couple_id}).to_list(1000)
+    return [TransactionResponse(**transaction) for transaction in transactions]
+
+@api_router.delete("/transactions/{transaction_id}")
+async def delete_transaction(transaction_id: str, current_user: User = Depends(get_current_user)):
+    couple_id = current_user.partner_id or current_user.id
+    result = await db.transactions.delete_one({"id": transaction_id, "couple_id": couple_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    return {"message": "Transaction deleted successfully"}
+
+@api_router.get("/budget/stats", response_model=BudgetStats)
+async def get_budget_stats(current_user: User = Depends(get_current_user)):
+    couple_id = current_user.partner_id or current_user.id
+    
+    # Get all transactions for the couple
+    transactions = await db.transactions.find({"couple_id": couple_id}).to_list(1000)
+    
+    total_income = sum(t["amount"] for t in transactions if t["type"] == "income")
+    total_expenses = sum(t["amount"] for t in transactions if t["type"] == "expense")
+    balance = total_income - total_expenses
+    
+    # Group expenses by category
+    expenses_by_category = {}
+    for transaction in transactions:
+        if transaction["type"] == "expense":
+            category = transaction["category"]
+            expenses_by_category[category] = expenses_by_category.get(category, 0) + transaction["amount"]
+    
+    # Get recent transactions (last 10)
+    recent_transactions = sorted(transactions, key=lambda x: x["created_at"], reverse=True)[:10]
+    
+    return BudgetStats(
+        total_income=total_income,
+        total_expenses=total_expenses,
+        balance=balance,
+        expenses_by_category=expenses_by_category,
+        recent_transactions=[TransactionResponse(**t) for t in recent_transactions]
+    )
+
 # Events routes
 @api_router.post("/events", response_model=EventResponse)
 async def create_event(event_data: EventCreate, current_user: User = Depends(get_current_user)):
