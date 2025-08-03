@@ -24,9 +24,40 @@ function App() {
   const [showEventDialog, setShowEventDialog] = useState(false);
   const [newEvent, setNewEvent] = useState({ title: '', description: '', date: new Date() });
 
+  // Budget states
+  const [transactions, setTransactions] = useState([]);
+  const [budgetStats, setBudgetStats] = useState({
+    total_income: 0,
+    total_expenses: 0,
+    balance: 0,
+    expenses_by_category: {},
+    recent_transactions: []
+  });
+  const [showTransactionDialog, setShowTransactionDialog] = useState(false);
+  const [newTransaction, setNewTransaction] = useState({
+    title: '',
+    amount: '',
+    category: '',
+    type: 'expense',
+    date: new Date().toISOString().slice(0, 16),
+    description: ''
+  });
+
   // Auth forms state
   const [authMode, setAuthMode] = useState('login');
   const [authForm, setAuthForm] = useState({ email: '', password: '', name: '' });
+
+  const categories = [
+    { value: 'restaurant', label: '🍽️ Restaurant', emoji: '🍽️' },
+    { value: 'courses', label: '🛒 Courses', emoji: '🛒' },
+    { value: 'transport', label: '🚗 Transport', emoji: '🚗' },
+    { value: 'divertissement', label: '🎬 Divertissement', emoji: '🎬' },
+    { value: 'sante', label: '💊 Santé', emoji: '💊' },
+    { value: 'logement', label: '🏠 Logement', emoji: '🏠' },
+    { value: 'vetements', label: '👕 Vêtements', emoji: '👕' },
+    { value: 'cadeaux', label: '🎁 Cadeaux', emoji: '🎁' },
+    { value: 'autre', label: '💫 Autre', emoji: '💫' }
+  ];
 
   useEffect(() => {
     checkAuth();
