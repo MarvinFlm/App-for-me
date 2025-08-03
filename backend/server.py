@@ -83,6 +83,43 @@ class EventResponse(BaseModel):
     date: datetime
     created_by: str
 
+class Transaction(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    amount: float
+    category: str
+    type: str  # "expense" or "income"
+    paid_by: str  # user_id who paid
+    couple_id: str
+    date: datetime
+    description: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class TransactionCreate(BaseModel):
+    title: str
+    amount: float
+    category: str
+    type: str  # "expense" or "income"
+    date: datetime
+    description: Optional[str] = None
+
+class TransactionResponse(BaseModel):
+    id: str
+    title: str
+    amount: float
+    category: str
+    type: str
+    paid_by: str
+    date: datetime
+    description: Optional[str] = None
+
+class BudgetStats(BaseModel):
+    total_income: float
+    total_expenses: float
+    balance: float
+    expenses_by_category: dict
+    recent_transactions: List[TransactionResponse]
+
 # Helper functions
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
