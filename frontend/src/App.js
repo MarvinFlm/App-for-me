@@ -118,6 +118,30 @@ function App() {
     }
   };
 
+  const fetchTransactions = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/transactions`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setTransactions(response.data);
+    } catch (error) {
+      console.error('Failed to fetch transactions:', error);
+    }
+  };
+
+  const fetchBudgetStats = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/budget/stats`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setBudgetStats(response.data);
+    } catch (error) {
+      console.error('Failed to fetch budget stats:', error);
+    }
+  };
+
   const createEvent = async (e) => {
     e.preventDefault();
     try {
